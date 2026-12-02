@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import subprocess
 from pathlib import Path
@@ -38,3 +39,12 @@ def convert_to_pdf(docx_path: Path) -> Path | None:
         return pdf_path
     logger.error(f"PDF not found at {pdf_path}")
     return None
+
+
+async def convert_to_pdf_async(docx_path: Path) -> Path | None:
+    """LibreOffice'ni alohida oqimda ishga tushiradi.
+
+    Aks holda `subprocess.run` butun event loop'ni bloklab qo'yadi va
+    boshqa foydalanuvchilarning xabarlari javobsiz qoladi.
+    """
+    return await asyncio.to_thread(convert_to_pdf, docx_path)

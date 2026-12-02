@@ -5,6 +5,7 @@ from aiogram.types import Message, ReplyKeyboardRemove
 from app.database.base import async_session
 from app.database.repo import get_user
 from app.keyboards.main_menu import get_language_keyboard, get_main_menu
+from app.text_utils import esc
 
 router = Router()
 
@@ -38,7 +39,7 @@ async def cmd_start(message: Message):
     if user is None:
         # Yangi user — til tanlash
         await message.answer(
-            TEXTS["uz"]["welcome"].format(name=message.from_user.full_name),
+            TEXTS["uz"]["welcome"].format(name=esc(message.from_user.full_name)),
             reply_markup=get_language_keyboard(),
         )
         return
@@ -84,7 +85,7 @@ async def cmd_menu(message: Message):
     await message.answer("⏳", reply_markup=ReplyKeyboardRemove())
     if user is None:
         await message.answer(
-            TEXTS["uz"]["welcome"].format(name=message.from_user.full_name),
+            TEXTS["uz"]["welcome"].format(name=esc(message.from_user.full_name)),
             reply_markup=get_language_keyboard(),
         )
     elif user.status == "pending":

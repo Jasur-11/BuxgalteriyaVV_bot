@@ -21,8 +21,9 @@ from app.keyboards.shartnoma import (
     get_nav_keyboard,
 )
 from app.services.docx_service import render_shartnoma
-from app.services.pdf_service import convert_to_pdf
+from app.services.pdf_service import convert_to_pdf_async
 from app.states.shartnoma import ShartnomaForm
+from app.text_utils import esc
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -127,11 +128,11 @@ async def _show_confirm(message: Message, state: FSMContext, lang: str):
     t = TEXTS.get(lang, TEXTS["uz"])
     text = (
         f"{t['confirm']}\n\n"
-        f"{t['company']}: {_company_name(company)}\n"
-        f"{t['number']}: {number}\n"
-        f"{t['date']}: {date}\n"
-        f"{t['firm']}: {a.get('firma_nomi', '—')}\n"
-        f"{t['inn']}: {a.get('stir_raqami', '—')}"
+        f"{t['company']}: {esc(_company_name(company))}\n"
+        f"{t['number']}: {esc(number)}\n"
+        f"{t['date']}: {esc(date)}\n"
+        f"{t['firm']}: {esc(a.get('firma_nomi', '—'))}\n"
+        f"{t['inn']}: {esc(a.get('stir_raqami', '—'))}"
     )
     await state.set_state(ShartnomaForm.confirm)
     await message.answer(text, reply_markup=get_confirm_keyboard("sh"))
@@ -152,15 +153,15 @@ async def _prepare_and_ask(message: Message, state: FSMContext, lang: str):
     await state.update_data(contract_number=number, contract_date=date)
     if lang == "uz":
         await message.answer(
-            f"🏢 Kompaniya: <b>{_company_name(company)}</b>\n"
-            f"🔢 Raqam: <b>{number}</b>\n"
-            f"📅 Sana: <b>{date}</b>"
+            f"🏢 Kompaniya: <b>{esc(_company_name(company))}</b>\n"
+            f"🔢 Raqam: <b>{esc(number)}</b>\n"
+            f"📅 Sana: <b>{esc(date)}</b>"
         )
     else:
         await message.answer(
-            f"🏢 Компания: <b>{_company_name(company)}</b>\n"
-            f"🔢 Номер: <b>{number}</b>\n"
-            f"📅 Дата: <b>{date}</b>"
+            f"🏢 Компания: <b>{esc(_company_name(company))}</b>\n"
+            f"🔢 Номер: <b>{esc(number)}</b>\n"
+            f"📅 Дата: <b>{esc(date)}</b>"
         )
     await _ask(message, state, 0, lang)
 
@@ -325,11 +326,11 @@ async def sh_submit(call: CallbackQuery, state: FSMContext):
         docx_path = render_shartnoma(company, payload)
     except Exception as e:
         logger.error(f"DOCX error: {e}")
-        await call.message.answer(f"❌ Xato: {e}")
+        await call.message.answer(f"❌ Xato: {esc(e)}")
         await state.clear()
         return
 
-    pdf_path = convert_to_pdf(docx_path)
+    pdf_path = await convert_to_pdf_async(docx_path)
     file_to_send = pdf_path if pdf_path else docx_path
 
     pdf_bytes = None
@@ -362,13 +363,13 @@ async def sh_submit(call: CallbackQuery, state: FSMContext):
     username = f"@{user.username}" if user.username else "—"
     notify_text = (
         "📄 <b>YANGI SHARTNOMA</b>\n\n"
-        f"🏢 Kompaniya: {_company_name(company)}\n"
-        f"👤 User: {user.full_name}\n"
-        f"🔗 Username: {username}\n"
-        f"🏢 Firma: {payload['firma_nomi']}\n"
-        f"🔢 INN: {payload['stir_raqami']}\n"
-        f"🔢 Raqam: {payload['shartnoma_raqami']}\n"
-        f"📅 Sana: {payload['sana']}"
+        f"🏢 Kompaniya: {esc(_company_name(company))}\n"
+        f"👤 User: {esc(user.full_name)}\n"
+        f"🔗 Username: {esc(username)}\n"
+        f"🏢 Firma: {esc(payload['firma_nomi'])}\n"
+        f"🔢 INN: {esc(payload['stir_raqami'])}\n"
+        f"🔢 Raqam: {esc(payload['shartnoma_raqami'])}\n"
+        f"📅 Sana: {esc(payload['sana'])}"
     )
     await _notify_admins(notify_text)
 

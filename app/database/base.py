@@ -6,11 +6,17 @@ from app.config import settings
 class Base(DeclarativeBase):
     pass
 
-# Render va Neon uchun SSL ulanishini qo'shamiz
+# Render va Neon uchun SSL ulanishini qo'shamiz.
+# pool_pre_ping: uzoq vaqt bo'sh turganidan keyin o'lik ulanishni
+# avtomatik tarzda yangilaydi (Neon idle holatidan keyin muhim).
 engine = create_async_engine(
-    settings.async_database_url, 
+    settings.async_database_url,
     echo=False,
-    connect_args={"ssl": True} 
+    connect_args={"ssl": True},
+    pool_pre_ping=True,
+    pool_recycle=180,
+    pool_size=5,
+    max_overflow=5,
 )
 
 async_session = async_sessionmaker(engine, expire_on_commit=False)

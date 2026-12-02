@@ -5,6 +5,7 @@ from app.config import COMPANIES
 from app.database.base import async_session
 from app.database.repo import get_drugs_by_company
 from app.keyboards.company import get_company_keyboard
+from app.text_utils import esc
 
 router = Router()
 
@@ -46,10 +47,10 @@ async def show_drugs_company(call: CallbackQuery):
         await call.answer()
         return
 
-    lines = [f"💊 <b>{COMPANIES[value]} dorilar ro‘yxati:</b>\n"]
+    lines = [f"💊 <b>{esc(COMPANIES[value])} dorilar ro‘yxati:</b>\n"]
     for d in drugs:
         price = f"{int(d.price):,}".replace(",", " ")
-        lines.append(f"• {d.name} — {price}")
+        lines.append(f"• {esc(d.name)} — {price}")
 
     await call.message.edit_text("\n".join(lines))
     await call.answer()

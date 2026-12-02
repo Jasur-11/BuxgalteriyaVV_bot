@@ -17,6 +17,7 @@ from app.keyboards.register import (
     get_region_keyboard,
 )
 from app.states.register import RegisterForm
+from app.text_utils import esc, esc_attr
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -74,18 +75,21 @@ def _company_name(key: str) -> str:
 
 async def _notify_admins_new_user(user, username):
     if username:
-        username_line = f"🔗 Username: <a href=\"https://t.me/{username}\">@{username}</a>"
+        safe_username = esc_attr(username)
+        username_line = (
+            f"🔗 Username: <a href=\"https://t.me/{safe_username}\">@{safe_username}</a>"
+        )
     else:
         username_line = "🔗 Username: —"
 
     company_label = _company_name(user.company)
     text = (
         "🆕 <b>YANGI ARIZA</b>\n\n"
-        f"🏢 Kompaniya: {company_label}\n"
-        f"👤 Ism: {user.first_name}\n"
-        f"👤 Familiya: {user.last_name}\n"
-        f"📞 Telefon: {user.phone}\n"
-        f"📍 Viloyat: {user.region}\n"
+        f"🏢 Kompaniya: {esc(company_label)}\n"
+        f"👤 Ism: {esc(user.first_name)}\n"
+        f"👤 Familiya: {esc(user.last_name)}\n"
+        f"📞 Telefon: {esc(user.phone)}\n"
+        f"📍 Viloyat: {esc(user.region)}\n"
         f"{username_line}"
     )
     for admin_id in settings.admin_list:
@@ -274,7 +278,7 @@ async def reg_region(call: CallbackQuery, state: FSMContext):
     company = data.get("company", "")
 
     text = TEXTS[lang]["confirm"].format(
-        c=_company_name(company), f=f, l=l, p=p, r=value
+        c=esc(_company_name(company)), f=esc(f), l=esc(l), p=esc(p), r=esc(value)
     )
     try:
         await call.message.edit_text(

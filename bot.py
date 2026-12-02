@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import threading
+import time
 import urllib.request
 
 from aiogram import Dispatcher
@@ -16,12 +17,15 @@ from app.handlers import shartnoma as shartnoma_handlers
 from app.handlers import spetsifikatsiya as spets_handlers
 from app.handlers import start as start_handlers
 from app.middlewares.auth import AuthMiddleware
+from app.middlewares.menu_guard import MenuGuardMiddleware
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # --- Aiogram sozlamalari ---
 dp = Dispatcher()
+# Menyu tugmalari va eskirgan FSM state'lari birinchi navbatda tozalanadi
+dp.message.middleware(MenuGuardMiddleware())
 dp.message.middleware(AuthMiddleware())
 dp.callback_query.middleware(AuthMiddleware())
 
@@ -44,22 +48,43 @@ def health():
 
 
 def run_bot():
-    """Telegram botni alohida oqimda ishga tushirish."""
+    """Telegram botni alohida oqimda ishga tushirish.
+
+    Ulanish uzilsa yoki polling xatolik bersa, bot o'z-o'zidan qayta
+    ishga tushiriladi. Uxlab turgan paytda kelgan xabarlar o'chirilmaydi.
+    """
+    async def poll_once():
+        await asyncio.sleep(3)  # Render eski konteynerni o'chirishini kutish
+        await init_db()
+        # Pending updatelar o'chirilmaydi: foydalanuvchi uxlab turgan
+        # paytda bosgan menyu tugmasi ham yetib kelishi kerak.
+        await bot.delete_webhook(drop_pending_updates=False)
+        logger.info("Telegram bot polling boshlandi...")
+        await dp.start_polling(
+            bot,
+            drop_pending_updates=False,
+            handle_signals=False,
+        )
+
     async def main():
-        try:
-            await asyncio.sleep(3)  # Render eski konteynerni o'chirishini kutish (Conflict oldini olish)
-            await init_db()
-            # Webhook'ni o'chirib, eski xabarlarni tozalaymiz
-            await bot.delete_webhook(drop_pending_updates=True)
-            logger.info("Telegram bot polling boshlandi...")
-            
-            await dp.start_polling(
-                bot,
-                drop_pending_updates=True,
-                handle_signals=False,
-            )
-        except Exception as e:
-            logger.error(f"Bot ishga tushishda xato: {e}")
+        delay = 5
+        while True:
+            started = time.monotonic()
+            try:
+                await poll_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                logger.error(f"Bot ishida xato: {e}", exc_info=True)
+
+            # Uzoq vaqt muvaffaqiyatli ishlab, keyin uzilgan bo'lsa,
+            # kutish vaqtini qayta tiklaymiz.
+            if time.monotonic() - started > 60:
+                delay = 5
+
+            logger.warning(f"Bot {delay} soniyadan keyin qayta ishga tushiriladi...")
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 60)
 
     asyncio.run(main())
 

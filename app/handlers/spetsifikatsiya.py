@@ -22,8 +22,9 @@ from app.keyboards.spetsifikatsiya import (
     get_qty_keyboard,
 )
 from app.services.docx_service import render_spetsifikatsiya
-from app.services.pdf_service import convert_to_pdf
+from app.services.pdf_service import convert_to_pdf_async
 from app.states.spetsifikatsiya import SpetsifikatsiyaForm
+from app.text_utils import esc
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -240,14 +241,14 @@ async def pick_drug(call: CallbackQuery, state: FSMContext):
     price_str = _fmt(drug.price)
     try:
         await call.message.edit_text(
-            f"💊 <b>{drug.name}</b>\n"
+            f"💊 <b>{esc(drug.name)}</b>\n"
             f"💰 Narxi: {price_str}\n\n"
             "Nechta olasiz?",
             reply_markup=get_qty_keyboard(),
         )
     except Exception:
         await call.message.answer(
-            f"💊 <b>{drug.name}</b>\n"
+            f"💊 <b>{esc(drug.name)}</b>\n"
             f"💰 Narxi: {price_str}\n\n"
             "Nechta olasiz?",
             reply_markup=get_qty_keyboard(),
@@ -359,15 +360,15 @@ async def edit_qty_start(call: CallbackQuery, state: FSMContext):
     await state.set_state(SpetsifikatsiyaForm.enter_qty)
     try:
         await call.message.edit_text(
-            f"✏️ <b>{item['name']}</b>\n"
-            f"Hozirgi miqdor: {item['qty']}\n\n"
+            f"✏️ <b>{esc(item['name'])}</b>\n"
+            f"Hozirgi miqdor: {esc(item['qty'])}\n\n"
             "Yangi miqdorni kiriting:",
             reply_markup=get_qty_keyboard(),
         )
     except Exception:
         await call.message.answer(
-            f"✏️ <b>{item['name']}</b>\n"
-            f"Hozirgi miqdor: {item['qty']}\n\n"
+            f"✏️ <b>{esc(item['name'])}</b>\n"
+            f"Hozirgi miqdor: {esc(item['qty'])}\n\n"
             "Yangi miqdorni kiriting:",
             reply_markup=get_qty_keyboard(),
         )
@@ -401,7 +402,7 @@ async def spec_done(call: CallbackQuery, state: FSMContext):
     lines = ["📋 <b>Tekshiring:</b>\n"]
     for i, item in enumerate(items, 1):
         lines.append(
-            f"{i}. {item['dori_nomi']} — {item['miqdori']} x {_fmt(item['narxi'])} = {_fmt(item['umumiy_narxi'])}"
+            f"{i}. {esc(item['dori_nomi'])} — {esc(item['miqdori'])} x {_fmt(item['narxi'])} = {_fmt(item['umumiy_narxi'])}"
         )
     lines.append(f"\n💰 <b>Jami:</b> {_fmt(total)}")
 
@@ -473,11 +474,11 @@ async def spec_submit(call: CallbackQuery, state: FSMContext):
         docx_path = render_spetsifikatsiya(company, payload)
     except Exception as e:
         logger.error(f"DOCX error: {e}")
-        await call.message.answer(f"❌ Xato: {e}")
+        await call.message.answer(f"❌ Xato: {esc(e)}")
         await state.clear()
         return
 
-    pdf_path = convert_to_pdf(docx_path)
+    pdf_path = await convert_to_pdf_async(docx_path)
     file_to_send = pdf_path if pdf_path else docx_path
     file = FSInputFile(str(file_to_send))
     await bot.send_document(call.from_user.id, file)
@@ -486,16 +487,16 @@ async def spec_submit(call: CallbackQuery, state: FSMContext):
     username = f"@{user.username}" if user.username else "—"
     lines = [
         "📊 <b>YANGI SPETSIFFIKATSIYA</b>\n",
-        f"🏢 Kompaniya: {_company_name(company)}",
-        f"👤 User: {user.full_name}",
-        f"🔗 Username: {username}",
+        f"🏢 Kompaniya: {esc(_company_name(company))}",
+        f"👤 User: {esc(user.full_name)}",
+        f"🔗 Username: {esc(username)}",
         f"🔢 Raqam: {spek.number}",
         f"💰 Jami: {_fmt(total)} so'm\n",
         "💊 <b>Dorilar:</b>",
     ]
     for i, item in enumerate(items, 1):
         lines.append(
-            f"{i}. {item['dori_nomi']} — {item['miqdori']} x {_fmt(item['narxi'])} = {_fmt(item['umumiy_narxi'])}"
+            f"{i}. {esc(item['dori_nomi'])} — {esc(item['miqdori'])} x {_fmt(item['narxi'])} = {_fmt(item['umumiy_narxi'])}"
         )
     await _notify_admins("\n".join(lines))
 

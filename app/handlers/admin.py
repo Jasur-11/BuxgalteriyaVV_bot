@@ -65,6 +65,7 @@ from app.states.admin import (
     AdminDrugForm,
     AdminSettingsForm,
 )
+from app.text_utils import esc
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -224,10 +225,10 @@ async def admin_user_view(call: CallbackQuery):
     status_label = STATUS_LABELS.get(u.status, u.status)
     company_label = _company_name(u.company)
     text = (
-        f"👤 <b>{u.first_name} {u.last_name}</b>\n\n"
-        f"🔗 Username: @{u.username or '—'}\n"
-        f"📞 Telefon: {u.phone}\n"
-        f"📍 Viloyat: {u.region}\n"
+        f"👤 <b>{esc(u.first_name)} {esc(u.last_name)}</b>\n\n"
+        f"🔗 Username: @{esc(u.username or '—')}\n"
+        f"📞 Telefon: {esc(u.phone)}\n"
+        f"📍 Viloyat: {esc(u.region)}\n"
         f"🏢 Kompaniya: {company_label}\n"
         f"🌐 Til: {u.language}\n"
         f"📊 Holat: {status_label}\n"
@@ -547,16 +548,16 @@ async def admin_drug_edit(call: CallbackQuery, state: FSMContext):
     price = f"{int(drug.price):,}".replace(",", " ")
     try:
         await call.message.edit_text(
-            f"✏️ <b>{drug.name}</b>\n\n"
-            f"🏢 {COMPANIES.get(drug.company, drug.company)}\n"
+            f"✏️ <b>{esc(drug.name)}</b>\n\n"
+            f"🏢 {esc(COMPANIES.get(drug.company, drug.company))}\n"
             f"📏 Birligi: {drug.unit}\n"
             f"💰 Narxi: {price}",
             reply_markup=get_drug_edit_keyboard(drug_id),
         )
     except Exception:
         await call.message.answer(
-            f"✏️ <b>{drug.name}</b>\n\n"
-            f"🏢 {COMPANIES.get(drug.company, drug.company)}\n"
+            f"✏️ <b>{esc(drug.name)}</b>\n\n"
+            f"🏢 {esc(COMPANIES.get(drug.company, drug.company))}\n"
             f"📏 Birligi: {drug.unit}\n"
             f"💰 Narxi: {price}",
             reply_markup=get_drug_edit_keyboard(drug_id),
@@ -767,12 +768,12 @@ async def contract_search(m: Message, state: FSMContext):
         contracts = await get_contracts_by_inn(session, inn)
     if not contracts:
         await m.answer(
-            f"❌ INN <b>{inn}</b> bo‘yicha shartnoma topilmadi.",
+            f"❌ INN <b>{esc(inn)}</b> bo‘yicha shartnoma topilmadi.",
             reply_markup=get_contracts_menu(),
         )
         return
     await m.answer(
-        f"📄 <b>{inn}</b> — {len(contracts)} ta shartnoma:",
+        f"📄 <b>{esc(inn)}</b> — {len(contracts)} ta shartnoma:",
         reply_markup=get_contracts_list_keyboard(contracts),
     )
 
@@ -790,11 +791,11 @@ async def contract_view(call: CallbackQuery):
     text = (
         f"📄 <b>Shartnoma</b>\n\n"
         f"🏢 Kompaniya: {_company_name(c.company)}\n"
-        f"🏢 Firma: {c.firma}\n"
-        f"🔢 INN: {c.inn}\n"
-        f"🔢 Raqam: {c.number}\n"
-        f"📅 Sana: {c.date}\n"
-        f"👤 Yuboruvchi: {c.user_name}\n"
+        f"🏢 Firma: {esc(c.firma)}\n"
+        f"🔢 INN: {esc(c.inn)}\n"
+        f"🔢 Raqam: {esc(c.number)}\n"
+        f"📅 Sana: {esc(c.date)}\n"
+        f"👤 Yuboruvchi: {esc(c.user_name)}\n"
         f"📅 Yaratilgan: {_tashkent(c.created_at)}"
     )
     try:
@@ -942,14 +943,14 @@ async def settings_contract_start(call: CallbackQuery, state: FSMContext):
     try:
         await call.message.edit_text(
             f"🔢 <b>{COMPANIES[company]} — shartnoma raqami</b>\n\n"
-            f"Oxirgi raqam: <b>{prefix}</b>\n\n"
+            f"Oxirgi raqam: <b>{esc(prefix)}</b>\n\n"
             f"Yangi raqamni kiriting (masalan: 190/26):",
             reply_markup=get_settings_cancel_keyboard(company),
         )
     except Exception:
         await call.message.answer(
             f"🔢 <b>{COMPANIES[company]} — shartnoma raqami</b>\n\n"
-            f"Oxirgi raqam: <b>{prefix}</b>\n\n"
+            f"Oxirgi raqam: <b>{esc(prefix)}</b>\n\n"
             f"Yangi raqamni kiriting (masalan: 190/26):",
             reply_markup=get_settings_cancel_keyboard(company),
         )
@@ -973,7 +974,7 @@ async def settings_contract_save(m: Message, state: FSMContext):
         date_mode = await get_contract_date_mode(session, company)
     await state.clear()
     await m.answer(
-        f"✅ {COMPANIES.get(company, company)} shartnoma raqami: <b>{prefix}</b>",
+        f"✅ {esc(COMPANIES.get(company, company))} shartnoma raqami: <b>{esc(prefix)}</b>",
         reply_markup=get_company_settings_menu(company, prefix, spek_number, date_mode),
     )
 
@@ -991,13 +992,13 @@ async def settings_date_start(call: CallbackQuery, state: FSMContext):
     try:
         await call.message.edit_text(
             f"📅 <b>{COMPANIES[company]} — shartnoma sanasi</b>\n\n"
-            f"Hozirgi: <b>{label}</b>",
+            f"Hozirgi: <b>{esc(label)}</b>",
             reply_markup=get_date_mode_keyboard(company),
         )
     except Exception:
         await call.message.answer(
             f"📅 <b>{COMPANIES[company]} — shartnoma sanasi</b>\n\n"
-            f"Hozirgi: <b>{label}</b>",
+            f"Hozirgi: <b>{esc(label)}</b>",
             reply_markup=get_date_mode_keyboard(company),
         )
     await call.answer()
@@ -1081,7 +1082,7 @@ async def _save_date(m: Message, state: FSMContext):
         date_mode = await get_contract_date_mode(session, company)
     await state.clear()
     await m.answer(
-        f"✅ {COMPANIES.get(company, company)} shartnoma sanasi: <b>{value}</b>",
+        f"✅ {esc(COMPANIES.get(company, company))} shartnoma sanasi: <b>{esc(value)}</b>",
         reply_markup=get_company_settings_menu(company, prefix, spek_number, date_mode),
     )
 
@@ -1100,14 +1101,14 @@ async def settings_spek_start(call: CallbackQuery, state: FSMContext):
     try:
         await call.message.edit_text(
             f"📊 <b>{COMPANIES[company]} — spek raqami</b>\n\n"
-            f"Oxirgi raqam: <b>{current}</b>\n\n"
+            f"Oxirgi raqam: <b>{esc(current)}</b>\n\n"
             f"Yangi raqamni kiriting (masalan: 50):",
             reply_markup=get_settings_cancel_keyboard(company),
         )
     except Exception:
         await call.message.answer(
             f"📊 <b>{COMPANIES[company]} — spek raqami</b>\n\n"
-            f"Oxirgi raqam: <b>{current}</b>\n\n"
+            f"Oxirgi raqam: <b>{esc(current)}</b>\n\n"
             f"Yangi raqamni kiriting (masalan: 50):",
             reply_markup=get_settings_cancel_keyboard(company),
         )
@@ -1134,6 +1135,6 @@ async def settings_spek_save(m: Message, state: FSMContext):
         date_mode = await get_contract_date_mode(session, company)
     await state.clear()
     await m.answer(
-        f"✅ {COMPANIES.get(company, company)} spek raqami: <b>{value}</b>",
+        f"✅ {esc(COMPANIES.get(company, company))} spek raqami: <b>{esc(value)}</b>",
         reply_markup=get_company_settings_menu(company, prefix, spek_number, date_mode),
     )
