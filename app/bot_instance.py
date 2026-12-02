@@ -15,16 +15,16 @@ class ParseModeFallbackSession(AiohttpSession):
     Bu session bunday holatda xabarni yana bir bor, parse_mode'siz yuboradi.
     """
 
-    async def make_request(self, bot, method, request_timeout=None):
+    async def make_request(self, bot, method, timeout=None):
         try:
-            return await super().make_request(bot, method, request_timeout)
+            return await super().make_request(bot, method, timeout)
         except TelegramBadRequest as exc:
             if "parse entities" not in str(exc).lower():
                 raise
             if getattr(method, "parse_mode", None) is None:
                 raise
             method.parse_mode = None
-            return await super().make_request(bot, method, request_timeout)
+            return await super().make_request(bot, method, timeout)
 
 
 bot = Bot(
