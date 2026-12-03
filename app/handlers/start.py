@@ -1,5 +1,6 @@
 from aiogram import F, Router
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, ReplyKeyboardRemove
 
 from app.database.base import async_session
@@ -67,6 +68,14 @@ async def cmd_start(message: Message):
             TEXTS[lang]["deleted"],
             reply_markup=ReplyKeyboardRemove(),
         )
+
+
+@router.message(Command("cancel"))
+async def cmd_cancel(message: Message, state: FSMContext):
+    """Foydalanuvchi istalgan bosqichda /cancel yuborsa, hamma narsa tugatiladi."""
+    await state.clear()
+    await message.answer("❌ Bekor qilindi.", reply_markup=ReplyKeyboardRemove())
+    await cmd_menu(message)
 
 
 @router.message(Command("menu"))

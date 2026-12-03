@@ -30,8 +30,11 @@ async def show_drugs_ru(message: Message):
 async def show_drugs_company(call: CallbackQuery):
     value = call.data.split(":", 1)[1]
     if value == "cancel":
-        await call.message.edit_text("❌ Bekor qilindi.")
-        await call.answer()
+        try:
+            await call.message.edit_text("❌ Bekor qilindi.", reply_markup=None)
+        except Exception:
+            pass
+        await call.answer("Bekor qilindi")
         return
     if value not in COMPANIES:
         await call.answer("Noto‘g‘ri kompaniya.", show_alert=True)

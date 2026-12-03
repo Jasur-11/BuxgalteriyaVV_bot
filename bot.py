@@ -12,6 +12,7 @@ from app.bot_instance import bot
 from app.database.base import init_db
 from app.handlers import admin as admin_handlers
 from app.handlers import drugs as drugs_handlers
+from app.handlers import fallback as fallback_handlers
 from app.handlers import register as register_handlers
 from app.handlers import shartnoma as shartnoma_handlers
 from app.handlers import spetsifikatsiya as spets_handlers
@@ -35,6 +36,8 @@ dp.include_router(admin_handlers.router)
 dp.include_router(shartnoma_handlers.router)
 dp.include_router(spets_handlers.router)
 dp.include_router(drugs_handlers.router)
+# Oxirda: tanilmagan/eski callback'larga ham javob beradi (qotib qolmaydi)
+dp.include_router(fallback_handlers.router)
 
 
 # --- Flask (Render uchun "health check") ---

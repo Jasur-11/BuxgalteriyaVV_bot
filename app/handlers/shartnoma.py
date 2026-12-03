@@ -263,7 +263,10 @@ async def sh_cancel(call: CallbackQuery, state: FSMContext):
     lang = data.get("lang", "uz")
     await state.clear()
     try:
-        await call.message.edit_text("❌ Bekor qilindi." if lang == "uz" else "❌ Отменено.")
+        await call.message.edit_text(
+            "❌ Bekor qilindi." if lang == "uz" else "❌ Отменено.",
+            reply_markup=None,
+        )
     except Exception:
         pass
     await call.message.answer(

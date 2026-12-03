@@ -152,9 +152,26 @@ async def set_lang_register(call: CallbackQuery, state: FSMContext):
     await call.answer()
 
 
+@router.callback_query(F.data == "company:cancel")
+async def reg_company_cancel(call: CallbackQuery, state: FSMContext):
+    """Kompaniya tanlash bosqichidagi "Bekor qilish" tugmasi."""
+    await state.clear()
+    try:
+        await call.message.edit_text("❌ Bekor qilindi.", reply_markup=None)
+    except Exception:
+        try:
+            await call.message.answer("❌ Bekor qilindi.", reply_markup=None)
+        except Exception:
+            pass
+    await call.answer("Bekor qilindi")
+
+
 @router.callback_query(F.data.startswith("company:"))
 async def reg_company(call: CallbackQuery, state: FSMContext):
     key = call.data.split(":", 1)[1]
+    if key == "cancel":
+        await reg_company_cancel(call, state)
+        return
     if key not in COMPANIES:
         await call.answer("Noto‘g‘ri kompaniya.", show_alert=True)
         return
@@ -256,10 +273,13 @@ async def reg_submit(call: CallbackQuery, state: FSMContext):
 async def reg_cancel(call: CallbackQuery, state: FSMContext):
     await state.clear()
     try:
-        await call.message.edit_text("❌ Bekor qilindi.")
+        await call.message.edit_text("❌ Bekor qilindi.", reply_markup=None)
     except Exception:
-        await call.message.answer("❌ Bekor qilindi.")
-    await call.answer()
+        try:
+            await call.message.answer("❌ Bekor qilindi.", reply_markup=None)
+        except Exception:
+            pass
+    await call.answer("Bekor qilindi")
 
 
 @router.callback_query(F.data.startswith("reg:"))

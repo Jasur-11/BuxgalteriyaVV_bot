@@ -185,6 +185,12 @@ async def spec_cancel(call: CallbackQuery, state: FSMContext):
     lang = data.get("lang", "uz")
     await state.clear()
 
+    # Xabar o‘chirilmasa ham, eski "Bekor qilish" tugmasi qolmasin.
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+
     try:
         await call.message.delete()
     except Exception:
@@ -199,6 +205,16 @@ async def spec_cancel(call: CallbackQuery, state: FSMContext):
     except Exception:
         pass
     await call.answer("Bekor qilindi")
+
+
+@router.callback_query(F.data == "spec:cancel")
+async def spec_cancel_legacy(call: CallbackQuery, state: FSMContext):
+    """Miqdor kiritish va tasdiqlash bosqichlaridagi "Bekor qilish" tugmasi.
+
+    Bu callback ilgari handler'siz edi: Telegram loading aylanmasi qotib
+    qolardi. Endi `sp:cancel` bilan bir xil tarzda ishlaydi.
+    """
+    await spec_cancel(call, state)
 
 
 @router.message(F.text == "🏠 Menu")

@@ -48,10 +48,10 @@ class AuthMiddleware(BaseMiddleware):
             if current in REGISTER_STATES:
                 return await handler(event, data)
 
-        # /start, /menu, lang:, company: va BEKOR QILISH (cancel) — ruxsat
+        # /start, /menu, /cancel, lang:, company: va BEKOR QILISH — ruxsat
         if isinstance(event, Message):
             text = event.text or ""
-            if text.startswith("/start") or text == "/menu":
+            if text.startswith("/start") or text in {"/menu", "/cancel"}:
                 return await handler(event, data)
         elif isinstance(event, CallbackQuery):
             if event.data and (
